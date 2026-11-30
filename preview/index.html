@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Spine preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#121725;--panel:#171d2e;--line:#262e45;--txt:#dfe5f3;--mut:#8a94ad;--acc:#3d7bff;--on:#2a3a66;--ok:#2ecc71;--todo:#59617a;--p1:#e2564f;--p2:#e0a93a;--p3:#5aa0ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.35 Inter,system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:1fr;height:100%}
+#right{display:none!important}   /* v36: no side panels — layout + test balance live in the top tool bar */
+#tools .tsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#tools #lay button.on,#tools #lay button[aria-pressed=true]{border-color:#ffb400;color:#ffb400}
+#left{display:none!important}   /* v32: no animation panel — canvas + scene controller only */
+#left{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#right{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0}
+#right h2{margin:0;font-size:15px;color:#ffb400}
+.sec{padding:10px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:17px;color:#ffb400}h1 span{color:var(--txt);font-weight:600}
+.sub{color:var(--mut);font-size:12px;margin-top:2px}.stats{margin-top:6px;font-size:12px}.stats b{color:#fff}
+button{background:#222a40;color:var(--txt);border:1px solid #33405f;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:#4d5f8c}button.on{background:var(--on);border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row+.row{margin-top:7px}
+label{display:flex;align-items:center;gap:6px;color:var(--mut)}input[type=range]{flex:1;accent-color:var(--acc);min-width:60px}
+input[type=number]{width:64px;background:#10151f;border:1px solid #33405f;color:var(--txt);border-radius:5px;padding:3px 5px;font:inherit}
+.val{width:46px;text-align:right;color:var(--txt);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.lab{font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin:0 0 6px}
+#list{flex:1;overflow:auto;min-height:80px}
+.grp{padding:10px 14px 4px;font-size:11px;letter-spacing:.08em;color:var(--mut)}
+.it{display:grid;grid-template-columns:22px 1fr auto 12px;gap:6px;align-items:center;padding:7px 14px;cursor:pointer;border-left:3px solid transparent}
+.it:hover{background:#1d2438}.it.sel{background:#232c48;border-left-color:#ffb400}.it.todo{opacity:.55}.it.lay.act{background:#1e2a3f}
+.it .n{color:var(--mut);font-size:11px;text-align:right}.it .nm{font-family:ui-monospace,Menlo,monospace}.it .tr{color:var(--mut);font-size:11px}
+.pr{font-size:10px;padding:1px 5px;border-radius:4px;border:1px solid}.pr.P1{color:var(--p1);border-color:#6b2a2a}.pr.P2{color:var(--p2);border-color:#6b5420}.pr.P3{color:var(--p3);border-color:#24406b}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}.todo .dot{background:var(--todo)}
+#detail{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;min-height:84px}#detail .nm{font-family:ui-monospace,monospace;color:#ffb400}#detail .w{color:var(--mut);margin-top:3px}
+#stage{position:relative;overflow:hidden;background:#0e121c}#stage canvas{display:block}
+#lay{display:flex;gap:6px}
+#tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:5;align-items:center}
+#tools .val{width:auto;color:var(--mut)}#close{display:none;font-size:15px;padding:4px 12px}
+#stage.full{position:fixed;inset:0;z-index:50;background:#05070c}
+#stage.full #close{display:inline-block}#stage.full #expand{display:none}
+#evlog{position:absolute;left:12px;bottom:10px;display:flex;flex-direction:column-reverse;gap:4px;z-index:5;pointer-events:none}
+.evp{background:#3a2c08;color:#ffcf4a;border:1px solid #6b5212;border-radius:5px;padding:3px 8px;font-family:ui-monospace,monospace;font-size:12px}
+#hint{position:absolute;right:12px;bottom:10px;color:#5d6785;font-size:12px;z-index:5}
+#err{position:absolute;inset:auto 20px 50px 20px;background:#3a1414;border:1px solid #823;color:#ffb3b3;padding:10px;border-radius:6px;white-space:pre-wrap;display:none;z-index:6}
+#drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0e121ccc;border:3px dashed var(--acc);font-size:18px;z-index:9}
+input[type=file]{display:none}
+select{background:#10151f;border:1px solid #33405f;color:var(--txt);border-radius:5px;padding:3px 5px;font:inherit;flex:1}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="game.css"></head>
+<body><div id="app">
+<aside id="left">
+  <div class="sec"><h1 id="title">Character <span>· animation</span></h1>
+    <div class="sub" id="src">baked: data.js</div>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:8px"><button id="ldExp" title="Pick .json/.skel + .atlas + .png from a Spine export">Load export…</button></div>
+    <input id="fExp" type="file" multiple accept=".json,.skel,.atlas,.txt,.png,.webp,.jpg"><input id="fImg" type="file" accept="image/*">
+  </div>
+  <div class="sec"><p class="lab">Playback</p>
+    <div class="row"><button id="play" style="width:96px;white-space:nowrap">❚❚ Pause</button><button id="restart" title="Restart">⟲</button><button id="loop" class="on">Loop</button><button id="ret" title="One-shots go back to idle">→ idle after</button></div>
+    <div class="row"><input id="scrub" type="range" min="0" max="1" step="0.001" value="0"><span class="val" id="time" style="width:92px">0.00 / 0.00s</span></div>
+    <div class="row"><label style="flex:1">Speed<input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"><span class="val" id="speedv">1.00×</span></label></div>
+    <div class="row"><label style="flex:1">Mix<input id="mix" type="range" min="0" max="0.8" step="0.05" value="0.2"><span class="val" id="mixv">0.20s</span></label></div>
+  </div>
+  <div class="sec row" id="filter"><button data-f="all" class="on">All</button><button data-f="ready">Ready</button><button data-f="todo">To do</button><button data-f="P1">P1</button><button data-f="P2">P2</button><button data-f="P3">P3</button></div>
+  <div id="list"></div>
+  <div id="detail"></div>
+</aside>
+<main id="stage">
+  <div id="tools"><span class="val" id="zoom"></span><span id="balTools"><span class="val">Test balance</span><button data-add="10000">+10K</button><button data-add="100000">+100K</button><button data-add="1000000">+1M</button></span><span class="tsep"></span><button id="expand" title="Show the canvas as big as the screen allows (up to real size)">⛶ Expand</button><button id="close" title="Close (Esc)">✕ Close</button></div>
+  <div id="evlog"></div>
+  <div id="err"></div><div id="drop">Drop .json/.skel + .atlas + .png</div>
+</main>
+<aside id="right">
+  <div class="sec"><h2>Scene · UI controller</h2><div class="sub">game layout around the character</div></div>
+  <div class="sec"><p class="lab">Layout</p><div id="lay"></div></div>
+  <div class="sec" id="togSec"><p class="lab">Objects on / off</p><div class="row" id="toggles"></div></div>
+  <div class="sec"><p class="lab">BG mode (preview · feature rounds switch it)</p><div class="row" id="fxmode"></div></div>
+  <div class="sec" style="display:none"><p class="lab">Background FX</p><div class="row" id="fxt"></div></div>
+  <div class="sec" id="winSec"><p class="lab">Win banners</p>
+    <div class="row"><button data-win="big">Big win</button><button data-win="mega">Mega win</button><button data-win="total">Total win</button></div>
+    <div class="row"><button data-win="seq">Big → Mega</button><button id="winSkip" title="Finish the count, then outro (or click the banner / Space)">Skip / outro</button></div>
+    <div class="row"><label style="flex:1">Overlay<input id="winOv" type="range" min="0" max="0.95" step="0.01"></label><span class="val" id="winOvV"></span></div>
+    <div class="row"><label style="flex:1">Width<input id="winSz" type="range" min="250" max="500" step="5"></label><span class="val" id="winSzV"></span></div>
+    <div class="sub" id="winArt" style="margin-top:6px"></div>
+  </div>
+  <div class="sec"><p class="lab">Upload assets</p><div class="row" id="assets"></div></div>
+  <div class="sec" style="display:none"><p class="lab">Move / size</p>
+    <div class="row"><label style="flex:1">Edit<select id="edit"></select></label></div>
+    <div class="row"><label style="flex:1">Size<input id="cS" type="range" min="0.05" max="2" step="0.005"></label><input id="cSn" type="number" min="0.02" max="3" step="0.01"></div>
+    <div class="row"><label>X<input id="cX" type="number" step="1"></label><label>Y<input id="cY" type="number" step="1"></label><button id="cFlip" title="Mirror (character)">Flip</button></div>
+    <div class="row"><button id="cReset">Reset</button><button id="cCopy" title="Copy placement JSON of all layers for the game">Copy JSON</button></div>
+    <div class="sub" style="margin-top:8px">Space = spin · P = pause anim · F = BG FX</div>
+  </div>
+  <div class="sec" id="sizes" style="display:none"></div>
+</aside></div>
+<script src="lib/pixi.min.js"></script>
+<script src="lib/spine-pixi-v8.min.js"></script>
+<script src="scene.js" onerror="window.SCENE=null"></script>
+<script src="animations.js" onerror="window.ANIM_SPEC=null"></script>
+<script src="bgfx.js" onerror="window.BGFX=null"></script>
+<script src="data.js" onerror="window.SPINE_DATA=null"></script>
+<script src="game_sym.js" onerror="window.GAME_SYM=null"></script>
+<script src="win_assets.js" onerror="window.WIN_ASSETS=null"></script>
+<script src="winbanner.js"></script>
+<script src="game.js"></script>
+<script>
+(async () => {
+const $ = s => document.querySelector(s);
+const SPEC = window.ANIM_SPEC || { title: 'Character', groups: [] };
+const SCENE = window.SCENE || { order: ['bg', 'char'], layers: [{ id: 'bg', label: 'BG', on: true, fit: 'cover', perLayout: true }] };
+const FR = SCENE.canvas || { landscape: [1920, 1080], portrait: [1080, 1920] };
+const KEEP = SCENE.keepVisible ?? 0.35;
+const LAYERS = SCENE.layers || []; const LBY = Object.fromEntries(LAYERS.map(l => [l.id, l]));
+const ORDER = SCENE.order || ['bg', 'char', ...LAYERS.map(l => l.id).filter(i => i !== 'bg')];
+const KEY = 'spv13_' + (SCENE.title || '') + '_' + (SPEC.title || 'char');
+const S = { sel: null, loop: true, ret: false, speed: 1, mix: 0.2, paused: false, filter: 'all', scrub: false, layers: {}, edit: 'char' };
+let sp = null, sd = null, LAY = 'landscape', CB = null;   // CB = tight character box (setup pose, unscaled, y down)
+
+// ---------- placement state: P[layout] = { char: {x,y,scale,flip}, layers: {id: {x,y,scale,on}} } ----------
+function defaults() {
+  const out = {};
+  for (const lay of Object.keys(FR)) {
+    const c = (SCENE.char || {})[lay] || (SPEC.placement || {})[lay] || { x: FR[lay][0] * 0.3, y: FR[lay][1] * 0.95, scale: 0.5 };
+    out[lay] = { char: { flip: false, on: true, ...c }, layers: {} };
+    for (const l of LAYERS) { const p = (l.place || {})[lay] || { x: FR[lay][0] / 2, y: FR[lay][1] / 2, scale: 1 }; out[lay].layers[l.id] = { ...p, on: l.on !== false }; }
+  }
+  return out;
+}
+const DEF = defaults(); let P = JSON.parse(JSON.stringify(DEF));
+try {
+  const v = JSON.parse(localStorage.getItem(KEY + '_place') || 'null');
+  if (v) for (const lay of Object.keys(P)) { if (v[lay]?.char) P[lay].char = { on: true, ...v[lay].char }; for (const id in P[lay].layers) if (v[lay]?.layers?.[id]) P[lay].layers[id] = v[lay].layers[id]; }
+  LAY = localStorage.getItem(KEY + '_lay') || LAY; if (!FR[LAY]) LAY = 'landscape';
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY + '_place', JSON.stringify(P)); localStorage.setItem(KEY + '_lay', LAY); } catch (e) {} };
+
+// ---------- layer images: IMG[id] = { landscape, portrait } (data URLs / blob URLs) ----------
+const IMG = {}; const LD = window.LAYER_DATA || {};
+for (const l of LAYERS) { const d = LD[l.id]; IMG[l.id] = typeof d === 'string' ? { landscape: d, portrait: d } : { ...(d || {}) }; }
+if (window.BG_DATA && IMG.bg) Object.assign(IMG.bg, window.BG_DATA);           // older bakes
+const imgFor = id => IMG[id]?.[LAY] || (LBY[id]?.perLayout ? null : (IMG[id]?.landscape || IMG[id]?.portrait)) || null;
+
+// ---------- pixi ----------
+const app = new PIXI.Application();
+await app.init({ resizeTo: $('#stage'), background: 0x0e121c, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio, 2) });
+$('#stage').prepend(app.canvas);
+const world = new PIXI.Container(), frame = new PIXI.Graphics(), content = new PIXI.Container(), clip = new PIXI.Graphics(), border = new PIXI.Graphics();
+world.addChild(frame, content, clip, border); content.mask = clip; app.stage.addChild(world);
+const charLayer = new PIXI.Container(); const NODE = { char: charLayer };
+
+for (const id of ORDER) { if (id !== 'char') NODE[id] = new PIXI.Container(); content.addChild(NODE[id]); }
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const TEX = {}; const tex = async src => TEX[src] ??= PIXI.Texture.from(new PIXI.ImageSource({ resource: await loadImg(src) }));
+const SPR = {}, SZ = {}, BOX = {};
+async function drawLayer(id) {
+  const l = LBY[id], n = NODE[id]; n.removeChildren(); SPR[id] = null; SZ[id] = null; BOX[id] = null;
+  if (id === BGFX?.layer) fxClear();
+  if (l.type === 'dom') { const a = l.anchor || [0.5, 0.5], [w, h] = l.size?.[LAY] || [l.w, l.h]; BOX[id] = [-a[0] * w, -a[1] * h, w, h]; SZ[id] = [w, h]; return; }
+  if (l.type === 'code-ui') { SZ[id] = drawCodeUI(n, l); const a = l.anchor || [0.5, 0.5]; BOX[id] = [-a[0] * SZ[id][0], -a[1] * SZ[id][1], ...SZ[id]]; return; }
+  const src = imgFor(id), t = src ? await tex(src) : null;
+  if (l.fit === 'cover') {
+    if (!t) return;
+    const s = new PIXI.Sprite(t), [w, h] = FR[LAY], k = Math.max(w / t.width, h / t.height); SPR[id] = s; n.addChild(s);
+    s.scale.set(k); s.position.set((w - t.width * k) / 2, (h - t.height * k) / 2);
+    if (id === BGFX?.layer) await fxBuild(n, s);
+    return;
+  }
+  // free layers: one or more copies (copies: [[dx, dy], ...] from the place point), each = image / code board / flat placeholder
+  const a = l.anchor || [0.5, 0.5], ph = l.placeholder, offs = l.copies || [[0, 0]];
+  const w = ph ? ph.w : t.width, h = ph ? ph.h : t.height; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [dx, dy] of offs) {
+    const c = new PIXI.Container(); c.position.set(dx, dy); n.addChild(c);
+    const bx = -a[0] * w, by = -a[1] * h;                         // copy box (top-left) inside c
+    if (t) {
+      const s = new PIXI.Sprite(t); c.addChild(s); SPR[id] = s;
+      if (ph) { const k = Math.min(ph.w / t.width, ph.h / t.height); s.scale.set(k); s.anchor.set(0.5); s.position.set(bx + w / 2, by + h / 2); }  // contain in slot
+      else { s.anchor.set(a[0], a[1]); }
+    } else if (l.type === 'code-board') drawCodeBoard(c, l, bx, by, w, h);
+    else if (ph) {
+      const g = new PIXI.Graphics(); g.rect(bx, by, w, h).fill(ph.color ?? 0x434343); c.addChild(g);
+      const tt = new PIXI.Text({ text: l.label || id, style: { fill: 0x9a9a9a, fontSize: Math.max(18, Math.min(w, h) * 0.14), fontFamily: 'Arial', fontWeight: '600' } });
+      tt.anchor.set(0.5); tt.position.set(bx + w / 2, by + h / 2); c.addChild(tt);
+    } else continue;
+    x0 = Math.min(x0, dx + bx); y0 = Math.min(y0, dy + by); x1 = Math.max(x1, dx + bx + w); y1 = Math.max(y1, dy + by + h);
+  }
+  if (x1 > x0) { BOX[id] = [x0, y0, x1 - x0, y1 - y0]; SZ[id] = [x1 - x0, y1 - y0]; }
+}
+// ---------- board drawn in code (until a board image is uploaded) ----------
+function drawCodeBoard(c, l, x, y, w, h) {
+  const o = { cols: 5, rows: 4, bg: 0x434343, cell: 0x363636, frame: 0x5a5a5a, text: 0x9a9a9a, ...(l.board || {}) };
+  const g = new PIXI.Graphics(); c.addChild(g);
+  const fr = Math.round(Math.min(w, h) * 0.03), pad = fr + Math.round(Math.min(w, h) * 0.02), gap = Math.round(Math.min(w, h) * 0.015);
+  g.roundRect(x, y, w, h, fr * 1.5).fill(o.bg).stroke({ width: fr, color: o.frame, alignment: 1 });
+  const cw = (w - 2 * pad - gap * (o.cols - 1)) / o.cols, ch = (h - 2 * pad - gap * (o.rows - 1)) / o.rows;
+  for (let i = 0; i < o.cols; i++) for (let j = 0; j < o.rows; j++) g.roundRect(x + pad + i * (cw + gap), y + pad + j * (ch + gap), cw, ch, 6).fill(o.cell);
+  const tt = new PIXI.Text({ text: `${l.label || 'Board'}  ${w} × ${h}`, style: { fill: o.text, fontSize: Math.max(14, h * 0.06), fontFamily: 'Arial', fontWeight: '600' } });
+  tt.anchor.set(0.5); tt.position.set(x + w / 2, y + h / 2); tt.alpha = 0.9; c.addChild(tt);
+}
+// ---------- background FX (config: bgfx.js, textures: BGFX_DATA in data.js) ----------
+const BGFX = window.BGFX, FXD = window.BGFX_DATA || {}, FXI = [];
+let fxT = 0, fxRoot = null, fxBlurF = null, fxBlurT = [];
+const FXON = Object.fromEntries((BGFX?.groups || []).map(g => [g.id, true]));
+try { Object.assign(FXON, JSON.parse(localStorage.getItem(KEY + '_fx') || '{}')); } catch (e) {}
+const FXA = Object.fromEntries((BGFX?.groups || []).filter(g => g.opacity != null).map(g => [g.id, g.opacity]));   // opacity sliders
+try { Object.assign(FXA, JSON.parse(localStorage.getItem(KEY + '_fxa') || '{}')); } catch (e) {}
+const fxA = g => FXA[g] ?? 1;
+function fxClear() { if (fxBlurT.length) for (const o of fxBlurT) o.filters = null; fxBlurT = []; FXI.length = 0; if (fxRoot) { fxRoot.destroy({ children: true }); fxRoot = null; } }
+let FXMODE = 'base', fxModes = {}, fxBg = null;
+window.fxStrike = () => { for (const F of (fxModes[FXMODE]?.F || [])) if (F.it?.type === "flipbook" && F.it.every && F.t0 < 0) F.next = 0; };   // debug / test: fire every bolt of the current mode now
+const rnd = (a, b) => a + Math.random() * (b - a);
+async function fxBuild(n, bgSprite) {
+  fxClear(); if (!BGFX) return; fxModes = {}; fxBg = bgSprite;
+  const t0 = bgSprite.texture, sp0 = BGFX.space || [t0.width, t0.height];
+  fxRoot = new PIXI.Container(); n.addChild(fxRoot);
+  fxRoot.scale.set(bgSprite.scale.x * t0.width / sp0[0], bgSprite.scale.y * t0.height / sp0[1]); fxRoot.position.copyFrom(bgSprite.position);
+  const sets = { base: BGFX.items, ...(BGFX.modes || {}) };
+  for (const [mode, items] of Object.entries(sets)) {
+    const C = new PIXI.Container(), M = { c: C, F: [], dim: 0, flash: 0 }; fxModes[mode] = M; fxRoot.addChild(C);
+    C.visible = mode === FXMODE; C.alpha = 1;
+    for (const it of items) {
+      const F = { it, objs: [], M };
+      if (it.type === 'skydim') { F.sky = it.target === '@layer' ? 'layer' : null; M.F.push(F); FXI.push(F); continue; }   // tints the sky plate itself
+      if (it.type === 'shade') { const g = new PIXI.Graphics(); g.rect(-50, -50, sp0[0] + 100, sp0[1] + 100).fill(it.color ?? 0); C.addChild(g); F.objs.push(g); M.F.push(F); FXI.push(F); continue; }
+      if (it.type === 'flash') {
+        const g = new PIXI.Graphics(); g.rect(0, 0, sp0[0], sp0[1]).fill(it.color ?? 0xffffff); g.alpha = 0;
+        g.blendMode = 'add'; C.addChild(g); F.objs.push(g); M.F.push(F); FXI.push(F); continue;
+      }
+      if (it.type === 'rain' || it.type === 'motes') {
+        const g = new PIXI.Graphics(); if (it.type === 'motes') g.blendMode = 'add'; C.addChild(g); F.objs.push(g);
+        const A = it.area || [0, 0, sp0[0], sp0[1]];
+        F.p = [...Array(it.type === 'motes' ? Math.round(it.count * (it.burst || 1)) : it.count)].map((_, i) => ({ extra: it.type === 'motes' && i >= it.count, dead: it.type === 'motes' && i >= it.count, x: rnd(A[0], A[2]), y: rnd(A[1], A[3]), k: Math.random(), o: rnd(...(it.opacity || [1, 1])), r: Array.isArray(it.size) ? rnd(...it.size) : (it.size || 2), v: Array.isArray(it.speed) ? rnd(...it.speed) : (it.speed || 40), ph: Math.random() * 6.28 }));
+        F.A = A; M.F.push(F); FXI.push(F); continue;
+      }
+      const texs = it.texs || [it.tex];                               // flipbook: several sheets → a random one per strike
+      if (texs.some(k => !FXD[k])) { console.warn('bgfx: no texture', texs); continue; }
+      const T = await Promise.all(texs.map(k => tex(FXD[k]))), t = T[0], blend = it.blend || 'add';
+      let frames = null;
+      if (it.type === 'flipbook') { const [cols, rows] = it.grid;
+        F.sets = T.map(tt => { const fw = Math.floor(tt.width / cols), fh = Math.floor(tt.height / rows);
+          return [...Array(it.frames || cols * rows)].map((_, i) => new PIXI.Texture({ source: tt.source, frame: new PIXI.Rectangle((i % cols) * fw, Math.floor(i / cols) * fh, fw, fh) })); });
+        frames = F.frames = F.sets[0]; }
+      const mk = () => {
+        const s = new PIXI.Sprite(frames ? frames[0] : t); s.anchor.set(...(it.anchor || [0.5, 0.5]));
+        const tw = frames ? frames[0].width : t.width, th = frames ? frames[0].height : t.height;
+        const kx = it.w ? it.w / tw : (it.scale || 1), ky = it.h ? it.h / th : kx; s.scale.set(kx, ky); s.k0 = [kx, ky];
+        if (it.tint != null) s.tint = it.tint; s.blendMode = blend; C.addChild(s); return s;
+      };
+      if (it.type === 'tiling') {
+        const [x0, y0, x1, y1] = it.rect, c = new PIXI.Container(); c.position.set(x0, y0); C.addChild(c);
+        const ts = new PIXI.TilingSprite({ texture: t, width: x1 - x0, height: y1 - y0 }); ts.tileScale.set(it.tileScale || 1); c.addChild(ts);
+        if (it.mask && FXD[it.mask]) { const m = new PIXI.Sprite(await tex(FXD[it.mask])); m.width = x1 - x0; m.height = y1 - y0; c.addChild(m); ts.mask = m; }
+        c.blendMode = blend; F.objs.push(c); F.ts = ts;
+      } else if (it.type === 'drift') { for (let i = 0; i < (it.copies || 1); i++) F.objs.push(mk()); }
+      else if (it.type === 'leaves') {
+        for (let i = 0; i < it.count; i++) { const s = mk(); const sz = rnd(...it.size); s.sz = sz / t.width;
+          s.L = { x: rnd(-200, sp0[0]), y: rnd(...it.area), v: rnd(...it.speed), ph: Math.random() * 6.28, spin: rnd(-4, 4), fl: rnd(3, 7), sw: rnd(30, 80) }; F.objs.push(s); }
+      }
+      else { F.objs.push(mk()); if (it.type === 'flipbook') { F.next = (it.phase || 0) * (it.every ? it.every[1] : 1); F.t0 = -1; } }
+      if (it.sky) M.sky = F.objs[0];
+      M.F.push(F); FXI.push(F);
+    }
+  }
+  fxBlur(); fxTick(0); renderModeBtns();
+}
+let fxFade = null;
+window.setBgMode = (mode, sec = 0.9) => {                        // switch BG set (feature rounds) with a cross-fade
+  if (!fxModes[mode]) mode = 'base'; if (mode === FXMODE) return; const prev = FXMODE; FXMODE = mode; renderModeBtns();
+  const A = fxModes[prev], B = fxModes[mode]; if (!B) return;
+  fxRoot.addChild(B.c); B.c.visible = true; B.c.alpha = 0; fxFade = { A, B, t: 0, d: sec }; B.burst = mode !== 'base';
+  if (fxBg) fxBg.visible = true;
+};
+function fxBlur() {
+  const bl = BGFX?.blur, k = bl ? fxA(bl.group) : 0, on = bl && FXON[bl.group] !== false && k > 0.01;
+  if (fxBlurF) fxBlurF.strength = (bl.strength ?? 2) * k;
+  for (const o of fxBlurT) o.filters = on ? [fxBlurF] : null;
+}
+const wave = (it, t) => Array.isArray(it.alpha) ? it.alpha[0] + (it.alpha[1] - it.alpha[0]) * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t / (it.period || 4) + (it.phase || 0)))) : (it.alpha ?? 1);
+const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function fxTick(dt) {
+  fxT += dt; const t = fxT;
+  if (fxFade) { fxFade.t += dt; const k = Math.min(1, fxFade.t / fxFade.d); fxFade.B.c.alpha = sm(k); if (k >= 1) { if (fxFade.A) fxFade.A.c.visible = false; fxFade = null; } }
+  const sp0 = BGFX?.space || [1672, 941]; let layerTint = 0xffffff;
+  for (const [mode, M] of Object.entries(fxModes)) {
+    if (!M.c.visible) continue;
+    let dim = 0, flash = 0;
+    for (const F of M.F) {
+      const it = F.it, on = it.group == null || FXON[it.group] !== false; for (const o of F.objs) o.visible = on; if (!on) continue;
+      if (it.type === 'skydim') { const k = Math.min(0.9, (it.alpha || 0) + M.dim), c = it.color ?? 0, mix = (a, b) => Math.round(a + (b - a) * k);
+        const tint = (mix(255, c >> 16 & 255) << 16) | (mix(255, c >> 8 & 255) << 8) | mix(255, c & 255);
+        if (F.sky === 'layer') layerTint = tint; else if (M.sky) M.sky.tint = tint; }
+      else if (it.type === 'flash') { F.objs[0].alpha = M.flash; }
+      else if (it.type === 'shade') { F.objs[0].alpha = fxA(it.group); }
+      else if (it.type === 'sprite') {
+        const s = F.objs[0]; s.position.set(it.x, it.y); s.alpha = wave(it, t) * fxA(it.group);
+        s.rotation = (it.rot || 0) * Math.PI / 180 * Math.sin(2 * Math.PI * (t / (it.rotPeriod || 10) + (it.phase || 0)));
+      } else if (it.type === 'drift') {
+        const [r0, r1] = it.range, L = r1 - r0, n = F.objs.length;
+        F.objs.forEach((s, i) => {
+          const u = (((it.vx * t) / L + i / n + (it.phase || 0)) % 1 + 1) % 1, f = it.fade || 0.15;
+          s.position.set(r0 + u * L, it.y + (it.bob || 0) * Math.sin(2 * Math.PI * (t / (it.period || 8) + i * 0.37)));
+          s.alpha = wave(it, t) * fxA(it.group) * sm(u / f) * sm((1 - u) / f);
+        });
+      } else if (it.type === 'sweep') {
+        const s = F.objs[0], cyc = it.dur + (it.gap || 0), u = ((t + (it.phase || 0) * cyc) % cyc) / it.dur;
+        if (u > 1) { s.alpha = 0; continue; }
+        s.position.set(it.from[0] + (it.to[0] - it.from[0]) * u, it.from[1] + (it.to[1] - it.from[1]) * u);
+        s.alpha = (it.alpha ?? 1) * fxA(it.group) * Math.sin(Math.PI * u);
+      } else if (it.type === 'tiling') {
+        F.ts.tilePosition.set((it.speed?.[0] || 0) * t, (it.speed?.[1] || 0) * t); F.objs[0].alpha = (it.alpha ?? 1) * fxA(it.group);
+      } else if (it.type === 'flipbook') {
+        const s = F.objs[0], n = F.frames.length, dur = n / (it.fps || 24);
+        if (it.every) {
+          if (F.t0 < 0 && t >= F.next) { F.t0 = t; F.frames = F.sets[Math.floor(Math.random() * F.sets.length)]; const fl = it.flipRand && Math.random() < 0.5 ? -1 : 1; s.scale.set(s.k0[0] * fl, s.k0[1]); s.x = it.x + rnd(-(it.jitter || 0), it.jitter || 0); }
+          if (F.t0 < 0) { s.alpha = 0; continue; }
+          const u = (t - F.t0) / dur;
+          if (u >= 1) { F.t0 = -1; F.next = t + rnd(...it.every); s.alpha = 0; continue; }
+          s.texture = F.frames[Math.min(n - 1, Math.floor(u * n))]; s.alpha = (it.alpha ?? 1) * fxA(it.group); s.y = it.y;
+          if (it.emph) { dim = Math.max(dim, (it.emph.dim || 0) * Math.sin(Math.PI * Math.min(1, u * 1.4)));
+            flash = Math.max(flash, (it.emph.flash || 0) * Math.max(0, 1 - Math.abs(u - 0.35) / 0.12)); }
+        } else { s.texture = F.frames[Math.floor(t * (it.fps || 24)) % n]; s.position.set(it.x, it.y); s.alpha = (it.alpha ?? 1) * fxA(it.group); }
+      } else if (it.type === 'rain') {
+        const g = F.objs[0], a = (it.angle || 0) * Math.PI / 180, dx = Math.sin(a), dy = Math.cos(a), [x0, y0, x1, y1] = F.A, W = x1 - x0, H = y1 - y0;
+        g.clear();
+        for (const p of F.p) { const v = it.speed * (0.75 + 0.5 * p.k); p.x += dx * v * dt; p.y += dy * v * dt;
+          if (p.y > y1) { p.y -= H; p.x = rnd(x0 - 200, x1); } if (p.x > x1) p.x -= W + 200;
+          const L = it.len * (0.6 + 0.8 * p.k); g.moveTo(p.x, p.y).lineTo(p.x - dx * L, p.y - dy * L); }
+        g.stroke({ width: it.width || 1.4, color: it.color ?? 0xffffff, alpha: (it.alpha ?? 0.4) * fxA(it.group) });
+      } else if (it.type === 'motes') {
+        const g = F.objs[0], [x0, y0, x1, y1] = F.A; g.clear();
+        if (M.burst) { for (const p of F.p) if (p.extra) { p.dead = false; p.y = rnd(y0 + (y1 - y0) * 0.3, y1); p.x = rnd(x0, x1); } }   // feature start: extra motes
+        for (const p of F.p) { if (p.dead) continue; p.y -= p.v * dt; p.x += Math.sin(t * 1.3 + p.ph) * 18 * dt;
+          if (p.y < y0) { if (p.extra) { p.dead = true; continue; } p.y = y1; p.x = rnd(x0, x1); }
+          const life = (y1 - p.y) / (y1 - y0), al = Math.min(1, life / 0.06) * Math.min(1, (1 - life) / 0.22);   // full opacity, fade in at bottom, vanish at top
+          const A = Math.max(0, al) * p.o * fxA(it.group); if (it.glow) g.circle(p.x, p.y, p.r * 2.6).fill({ color: it.color ?? 0xffffff, alpha: A * 0.22 });
+          g.circle(p.x, p.y, p.r).fill({ color: it.color ?? 0xffffff, alpha: A }); }
+      } else if (it.type === 'leaves') {
+        const gust = 0.65 + 0.35 * Math.sin(t * 0.8) + 0.15 * Math.sin(t * 2.3);
+        for (const s of F.objs) { const L = s.L;
+          L.x += L.v * gust * dt; L.y += (Math.sin(t * 1.6 + L.ph) * L.sw + 25 - 90 * (gust - 0.65)) * dt;
+          if (L.x > sp0[0] + 150 || L.y > sp0[1] + 80 || L.y < -120) { L.x = rnd(-260, -60); L.y = rnd(...it.area); L.v = rnd(...it.speed); }
+          s.position.set(L.x, L.y); s.rotation += L.spin * gust * dt;
+          const flip = Math.cos(t * L.fl + L.ph);
+          s.scale.set(s.sz, s.sz * (0.25 + 0.75 * Math.abs(flip)) * (flip < 0 ? -1 : 1)); s.alpha = (it.alpha ?? 1) * fxA(it.group); }
+      }
+    }
+    M.dim += (dim - M.dim) * Math.min(1, dt * 8); M.flash = flash; M.burst = false;
+  }
+  if (fxBg) fxBg.tint = layerTint;
+}
+function renderModeBtns() {
+  const T = $('#fxmode'); if (!T || !BGFX?.modes) return; T.innerHTML = '';
+  for (const m of ['base', ...Object.keys(BGFX.modes)]) { const b = document.createElement('button'); b.textContent = BGFX.modeLabels?.[m] || m;
+    b.classList.toggle('on', m === FXMODE); b.onclick = () => window.setBgMode(m); T.append(b); }
+}
+function renderFxToggles() {
+  const T = $('#fxt'); T.innerHTML = ''; const G = BGFX?.groups || []; T.style.display = G.length && fxRoot ? '' : 'none';
+  if (!G.length) return;
+  for (const g of G) {
+    const b = document.createElement('button'), on = FXON[g.id] !== false;
+    b.textContent = (on ? '● ' : '○ ') + g.label; b.classList.toggle('on', on);
+    b.onclick = () => { FXON[g.id] = !on; try { localStorage.setItem(KEY + '_fx', JSON.stringify(FXON)); } catch (e) {} renderFxToggles(); fxBlur(); fxTick(0); };
+    T.append(b);
+  }
+  for (const g of G.filter(g => g.opacity != null)) {                // opacity slider per group
+    const row = document.createElement('div'); row.className = 'row'; row.style.width = '100%';
+    row.innerHTML = `<label style="flex:1">${g.label} opacity<input type="range" min="0" max="1" step="0.01" value="${fxA(g.id)}"></label><span class="val">${Math.round(fxA(g.id) * 100)}%</span>`;
+    const inp = row.querySelector('input'), v = row.querySelector('.val');
+    inp.oninput = () => { FXA[g.id] = +inp.value; v.textContent = Math.round(FXA[g.id] * 100) + '%'; try { localStorage.setItem(KEY + '_fxa', JSON.stringify(FXA)); } catch (e) {} fxBlur(); fxTick(0); };
+    T.append(row);
+  }
+}
+// ---------- UI bar drawn in code (universal; texts/colours from scene.js ui) ----------
+function drawCodeUI(n, l) {
+  const W = FR[LAY][0], port = LAY === 'portrait', k = port ? 0.85 : 1, H = Math.round(150 * k);
+  const c = { bar: 0x151a2e, line: 0xc9a24a, panel: 0x1f2642, gold: 0xe9c46a, text: 0xffffff, spin: 0x1597c4, ...(l.colors || {}) };
+  const v = { balance: '10,000.00', bet: '100.00', win: '0.00', ...(l.values || {}) };
+  const G = new PIXI.Graphics(); n.addChild(G);
+  G.rect(-W / 2, -H, W, H).fill(c.bar); G.rect(-W / 2, -H, W, 3 * k).fill(c.line);
+  const T = (txt, x, y, size, col = c.text, bold = true) => { const t = new PIXI.Text({ text: txt, style: { fill: col, fontSize: size * k, fontFamily: 'Arial', fontWeight: bold ? '700' : '400' } }); t.anchor.set(0.5); t.position.set(x, y); n.addChild(t); return t; };
+  const X = f => -W / 2 + f * W, cy = -H / 2;
+  const roundBtn = (x, r, glyph) => { G.circle(x, cy, r).fill(c.panel).stroke({ width: 3 * k, color: c.gold }); T(glyph, x, cy, r * 0.95 / k, c.gold); };
+  const panel = (x, w, label, val) => { G.roundRect(x - w / 2, cy - 42 * k, w, 84 * k, 22 * k).fill(c.panel); T(label, x, cy - 18 * k, 18, 0xcfd3e0, false); T(val, x, cy + 14 * k, 30); };
+  roundBtn(X(0.035), 32 * k, '≡'); roundBtn(X(0.09), 32 * k, 'i');
+  panel(X(0.25), W * 0.15, 'BALANCE', v.balance);
+  panel(X(0.475), W * 0.2, 'BET', v.bet); roundBtn(X(0.475) - W * 0.075, 24 * k, '−'); roundBtn(X(0.475) + W * 0.075, 24 * k, '+');
+  panel(X(0.68), W * 0.13, 'WIN', v.win);
+  const sx = X(0.84), sr = 82 * k, sy = -H + 30 * k;            // spin button pokes above the bar
+  G.circle(sx, sy + 20 * k, sr).fill(c.gold); G.circle(sx, sy + 20 * k, sr * 0.86).fill(c.spin);
+  const R = sr * 0.5, cyS = sy + 20 * k;
+  for (const a0 of [-2.9, 0.25]) {                              // two arrows chasing each other
+    const a1 = a0 + 2.3, g = new PIXI.Graphics(); n.addChild(g);
+    g.moveTo(sx + Math.cos(a0) * R, cyS + Math.sin(a0) * R).arc(sx, cyS, R, a0, a1).stroke({ width: 12 * k, color: 0xffffff, cap: 'round' });
+    const tx = sx + Math.cos(a1) * R, ty = cyS + Math.sin(a1) * R, d = a1 + Math.PI / 2, s2 = 20 * k;
+    g.poly([tx + Math.cos(d) * s2, ty + Math.sin(d) * s2, tx + Math.cos(d + 2.3) * s2, ty + Math.sin(d + 2.3) * s2, tx + Math.cos(d - 2.3) * s2, ty + Math.sin(d - 2.3) * s2]).fill(0xffffff);
+  }
+  roundBtn(X(0.94), 32 * k, '⟳');
+  return [W, H + 60 * k];
+}
+async function drawFrame() {
+  const [w, h] = FR[LAY];
+  frame.clear().rect(0, 0, w, h).fill(0x2b303b);                       // blank canvas when no background
+  clip.clear().rect(0, 0, w, h).fill(0xffffff); border.clear().rect(0, 0, w, h).stroke({ width: 2, color: 0x3a4566 });
+  for (const l of LAYERS) await drawLayer(l.id);
+  for (const lay of Object.keys(FR)) { const b = $('#ly_' + lay); if (b) b.classList.toggle('on', lay === LAY); }
+  placeAll();
+}
+let FULL = false;
+function fit() {
+  const [w, h] = FR[LAY], W = app.screen.width, H = app.screen.height;
+  const k = FULL ? Math.min(1, Math.min((W - 40) / w, (H - 90) / h)) : Math.min(W / w, H / h) * 0.94;   // expanded: up to real size
+  world.scale.set(k); world.position.set(Math.round((W - w * k) / 2), Math.round((H - h * k) / 2 + (FULL ? 10 : 0)));
+  const gs = $('#gstage'); if (gs) { gs.classList.toggle('portrait', LAY === 'portrait'); gs.style.transform = `translate(${world.x}px,${world.y}px) scale(${k})`; window.gameFit?.(k, w, h); }
+  $('#zoom').textContent = `${w} × ${h} · ${Math.round(k * 100)}%`;
+}
+function setFull(on) {
+  FULL = on; $('#stage').classList.toggle('full', on); app.renderer.background.color = on ? 0x05070c : 0x0e121c;
+  app.resize(); fit();
+}
+$('#expand').onclick = () => setFull(true); $('#close').onclick = () => setFull(false);
+new ResizeObserver(() => { app.resize(); fit(); }).observe($('#stage'));
+
+// ---------- clamp: keep KEEP of the box inside the canvas (rest may be cropped by the canvas edge) ----------
+function box(id) {          // unscaled box relative to the placement point (y down): [x0, y0, w, h]
+  if (id === 'char') { if (!CB) return null; const p = P[LAY].char; return [p.flip ? -(CB[0] + CB[2]) : CB[0], CB[1], CB[2], CB[3]]; }
+  if (!BOX[id] || LBY[id].fit === 'cover') return null;
+  return BOX[id];
+}
+function clamp(id) {
+  const b = box(id); if (!b) return; const [W, H] = FR[LAY]; const p = id === 'char' ? P[LAY].char : P[LAY].layers[id];
+  const maxS = 2 * Math.min(W / b[2], H / b[3]); p.scale = Math.max(0.02, Math.min(p.scale, maxS)); const s = p.scale;
+  const nw = Math.min(KEEP * b[2] * s, W), nh = Math.min(KEEP * b[3] * s, H);
+  p.x = Math.min(Math.max(p.x, nw - (b[0] + b[2]) * s), W - nw - b[0] * s);
+  p.y = Math.min(Math.max(p.y, nh - (b[1] + b[3]) * s), H - nh - b[1] * s);
+}
+window.placeAll = placeAll;
+function placeAll() {
+  const L = P[LAY];
+  for (const l of LAYERS) {
+    const n = NODE[l.id], p = L.layers[l.id]; if (l.removable === false) p.on = true;
+    if (l.fixed) Object.assign(p, { x: DEF[LAY].layers[l.id].x, y: DEF[LAY].layers[l.id].y, scale: DEF[LAY].layers[l.id].scale });
+    else if (l.fit !== 'cover') clamp(l.id);
+    const pf = window.GAME_FEAT && l.placeFeat?.[LAY]; if (pf) Object.assign(p, pf);   // feature-round layout override (scene.js placeFeat)
+    n.visible = !!p.on;
+    if (l.fit !== 'cover') { n.position.set(p.x, p.y); n.scale.set(p.scale); }
+    if (l.type === 'dom') { const el = document.getElementById(l.el || l.id); if (el) { const a = l.anchor || [0.5, 0.5], [w, h] = l.size?.[LAY] || [l.w, l.h];
+      Object.assign(el.style, { display: p.on ? '' : 'none', width: w + 'px', height: h + 'px', left: (p.x - a[0] * w) + 'px', top: (p.y - a[1] * h) + 'px', transformOrigin: `${a[0] * 100}% ${a[1] * 100}%`, transform: `scale(${p.scale})` }); } }
+  }
+  if (SCENE.char?.locked) Object.assign(L.char, { on: DEF[LAY].char.on !== false, flip: false, x: DEF[LAY].char.x, y: DEF[LAY].char.y, scale: DEF[LAY].char.scale });
+  charLayer.visible = L.char.on !== false;
+  if (sp) { clamp('char'); const c = L.char; sp.position.set(c.x, c.y); sp.scale.set(c.scale * (c.flip ? -1 : 1), c.scale); }
+  syncFields(); renderToggles(); renderFxToggles(); renderModeBtns(); renderAssets(); renderSizes(); save();
+}
+function cur() { return S.edit === 'char' ? P[LAY].char : P[LAY].layers[S.edit]; }
+function syncFields() {
+  const p = cur(), cover = S.edit !== 'char' && LBY[S.edit]?.fit === 'cover';
+  for (const id of ['#cS', '#cSn', '#cX', '#cY']) $(id).disabled = cover;
+  $('#cFlip').disabled = S.edit !== 'char';
+  $('#cS').value = p.scale ?? 1; $('#cSn').value = (+(p.scale ?? 1)).toFixed(3); $('#cX').value = Math.round(p.x ?? 0); $('#cY').value = Math.round(p.y ?? 0);
+  $('#cFlip').classList.toggle('on', !!P[LAY].char.flip);
+}
+function renderToggles() {
+  const T = $('#toggles'); T.innerHTML = '';
+  const ids = ORDER.filter(id => id === 'char' ? !SCENE.char?.locked : (LBY[id] && LBY[id].removable !== false));
+  $('#togSec').style.display = ids.length ? '' : 'none';
+  for (const id of ids) {
+    const p = id === 'char' ? P[LAY].char : P[LAY].layers[id], on = p.on !== false, name = id === 'char' ? (SCENE.charLabel || 'Character') : (LBY[id].label || id);
+    const b = document.createElement('button'); b.textContent = (on ? '● ' : '○ ') + name; b.classList.toggle('on', on); b.title = (on ? 'Hide ' : 'Show ') + name;
+    b.onclick = () => { p.on = !on; placeAll(); };
+    T.append(b);
+  }
+}
+const movable = l => !l.fixed && l.fit !== 'cover';
+const uploadable = l => l.upload !== false && l.type !== 'code-ui' && l.type !== 'dom';
+let upTarget = null;
+function renderSizes() {                      // read-only slot sizes (px, before layout scale)
+  const rows = LAYERS.filter(l => l.placeholder || l.type === 'dom').map(l => { const w = l.placeholder?.w ?? l.w, h = l.placeholder?.h ?? l.h, sc = P[LAY].layers[l.id]?.scale ?? 1;
+    return `<div class="row" style="justify-content:space-between"><span>${l.label || l.id}</span><span class="val" style="width:auto">${w} × ${h} px${Math.abs(sc - 1) > 1e-3 ? ` · ×${(+sc).toFixed(2)}` : ''}</span></div>`; });
+  $('#sizes').innerHTML = rows.length ? '<p class="lab">Slot sizes</p>' + rows.join('') : '';
+}
+function renderAssets() {                    // upload-only controls (BG / Board / Multiplier ...)
+  const A = $('#assets'); A.innerHTML = '';
+  for (const l of LAYERS.filter(uploadable)) {
+    const has = !!imgFor(l.id), b = document.createElement('button');
+    b.textContent = '⬆ ' + (l.label || l.id) + (has ? ' ✓' : ''); b.title = 'Upload ' + (l.label || l.id) + (l.perLayout ? ' (this layout)' : '');
+    b.onclick = () => { upTarget = l.id; $('#fImg').click(); }; A.append(b);
+    if (has) { const x = document.createElement('button'); x.textContent = '×'; x.title = 'Remove uploaded ' + (l.label || l.id);
+      x.onclick = async () => { if (l.perLayout) IMG[l.id][LAY] = null; else IMG[l.id] = {}; await drawLayer(l.id); placeAll(); }; A.append(x); }
+  }
+}
+function fillEdit() {
+  $('#edit').innerHTML = ['<option value="char">Character</option>', ...LAYERS.filter(movable).map(l => `<option value="${l.id}">${l.label || l.id}</option>`)].join('');
+  $('#edit').value = S.edit;
+}
+function select(id) { S.edit = id; $('#edit').value = id; syncFields(); drawSel(); }
+function drawSel() {}                                   // no selection outline
+
+// ---------- skeleton ----------
+async function build(D) {
+  const atlas = new spine.TextureAtlas(D.atlas);
+  for (const page of atlas.pages) {
+    const src = D.pages[page.name] ?? D.pages[page.name.split('/').pop()];
+    if (!src) throw new Error('Missing atlas page image: ' + page.name);
+    page.setTexture(spine.SpineTexture.from(new PIXI.ImageSource({ resource: await loadImg(src) })));
+  }
+  const loader = new spine.AtlasAttachmentLoader(atlas);
+  if (D.json) return new spine.SkeletonJson(loader).readSkeletonData(D.json);
+  return new spine.SkeletonBinary(loader).readSkeletonData(D.skelBytes ?? Uint8Array.from(atob(D.skelB64), c => c.charCodeAt(0)));
+}
+async function use(D, label) {
+  try {
+    $('#err').style.display = 'none'; sd = await build(D);
+    if (sp) { charLayer.removeChild(sp); sp.destroy(); }
+    sp = new spine.Spine({ skeletonData: sd, autoUpdate: true }); charLayer.addChild(sp); window.__sp = sp;
+    sp.scale.set(1); sp.position.set(0, 0); sp.skeleton.updateWorldTransform(spine.Physics.update);
+    try { const lb = sp.getLocalBounds(); CB = lb.width > 0 ? [lb.x, lb.y, lb.width, lb.height] : null; } catch (e) { CB = null; }
+    if (!CB) CB = [sd.x, -(sd.y + sd.height), sd.width || 1, sd.height || 1];   // fallback: skeleton bounds
+    sp.state.data.defaultMix = S.mix; sp.state.timeScale = S.paused ? 0 : S.speed;
+    sp.state.addListener({ event: (e, ev) => flash(ev.data.name) });
+    $('#src').textContent = label + ' · Spine runtime 4.3'; placeAll(); renderList();
+    const idle = items().find(i => i.name === SPEC.idle && has(i.name)) || items().find(i => !i.track && has(i.name));
+    if (idle) play(idle); else if (sd.animations[0]) play({ name: sd.animations[0].name, track: 0 });
+    for (const it of items()) if (it.track && it.auto && has(it.name)) toggleLayer(it, true);
+  } catch (e) { console.error(e); $('#err').textContent = 'Load failed:\n' + e.message; $('#err').style.display = 'block'; }
+}
+async function setLayerImage(id, file) {
+  const url = URL.createObjectURL(file); const l = LBY[id];
+  if (l.perLayout) IMG[id][LAY] = url; else IMG[id] = { landscape: url, portrait: url };
+  P[LAY].layers[id].on = true; await drawLayer(id); placeAll(); drawSel();
+}
+async function fromFiles(files) {
+  files = [...files]; const D = { pages: {} };
+  for (const f of files) {
+    const n = f.name.toLowerCase();
+    if (n.endsWith('.json')) D.json = JSON.parse(await f.text());
+    else if (n.endsWith('.skel')) D.skelBytes = new Uint8Array(await f.arrayBuffer());
+    else if (n.endsWith('.atlas') || n.endsWith('.atlas.txt')) D.atlas = await f.text();
+    else if (/\.(png|webp|jpe?g)$/.test(n)) D.pages[f.name] = URL.createObjectURL(f);
+  }
+  if (!(D.json || D.skelBytes) || !D.atlas) {          // one image = image of the selected layer (BG if the character is selected)
+    const img = files.find(f => /\.(png|webp|jpe?g)$/i.test(f.name));
+    const tgt = LAYERS.find(l => uploadable(l) && !imgFor(l.id)) || LAYERS.find(uploadable);
+    if (img && files.length === 1 && tgt) return setLayerImage(tgt.id, img);
+    $('#err').textContent = 'Need .json or .skel + .atlas + page .png'; $('#err').style.display = 'block'; return;
+  }
+  use(D, 'files: ' + files.map(f => f.name).join(', '));
+}
+
+// ---------- animations ----------
+const items = () => SPEC.groups.flatMap(g => g.items);
+const has = n => !!(sd && sd.findAnimation(n));
+function entry0() { return sp && sp.state.tracks[0]; }
+function play(it) {
+  if (!sp || !has(it.name)) return;
+  if (it.track) return toggleLayer(it);
+  S.sel = it.name; const loop = it.loop ?? S.loop;
+  sp.state.setAnimation(0, it.name, S.loop || loop === true);
+  if (S.ret && !S.loop && it.name !== SPEC.idle && has(SPEC.idle)) sp.state.addAnimation(0, SPEC.idle, true, 0);
+  renderList(); detail(it);
+}
+const timers = {};
+function fireOnce(it) { sp.state.setAnimation(it.track, it.name, false); sp.state.addEmptyAnimation(it.track, S.mix, 0); }
+function toggleLayer(it, on) {           // loop layer: on/off. one-shot layer (loop:false): fire once; with every:[min,max] it re-fires while on
+  on = on ?? !S.layers[it.track]; S.layers[it.track] = on ? it.name : null;
+  clearTimeout(timers[it.track]);
+  if (on) {
+    if (it.loop === false) {
+      fireOnce(it);
+      if (it.every) { const next = () => { timers[it.track] = setTimeout(() => { if (S.layers[it.track] === it.name) { fireOnce(it); next(); } }, 1000 * (it.every[0] + Math.random() * (it.every[1] - it.every[0]))); }; next(); }
+      else S.layers[it.track] = null;
+    } else sp.state.setAnimation(it.track, it.name, true);
+  } else sp.state.setEmptyAnimation(it.track, S.mix);
+  renderList(); detail(it);
+}
+function flash(n) { const d = document.createElement('div'); d.className = 'evp'; d.textContent = '◆ ' + n; $('#evlog').prepend(d); setTimeout(() => d.remove(), 1500); }
+function detail(it) {
+  const a = sd && sd.findAnimation(it.name);
+  $('#detail').innerHTML = `<div class="nm">${it.name}</div><div>${it.what || ''}</div>` +
+    `<div class="w">When: ${it.trigger || '-'} · track ${it.track || 0} · ${it.priority || ''} · ${a ? a.duration.toFixed(2) + 's' : 'to do (not in file)'}${it.loop ? ' · loop' : ''}${it.every ? ' · every ' + it.every.join('–') + 's while on' : ''}</div>`;
+}
+function renderList() {
+  const ready = items().filter(i => has(i.name)).length;
+  $('#title').innerHTML = `${SPEC.title || 'Character'} <span>· ${SCENE.title || 'animation'}</span>`;
+  $('#stats').innerHTML = `<b>${ready}</b>/${items().length} ready &nbsp; <b>${sd ? sd.animations.length : 0}</b> anims in file &nbsp; <b>${sd ? sd.bones.length : 0}</b> bones`;
+  const L = $('#list'); L.innerHTML = '';
+  const known = new Set(items().map(i => i.name));
+  const extra = sd ? sd.animations.filter(a => !known.has(a.name)).map(a => ({ name: a.name, trigger: 'in file, not in spec', track: 0 })) : [];
+  const groups = extra.length ? [...SPEC.groups, { group: 'Other (in file)', items: extra }] : SPEC.groups;
+  let n = 0;
+  for (const g of groups) {
+    const vis = g.items.filter(i => S.filter === 'all' || (S.filter === 'ready' ? has(i.name) : S.filter === 'todo' ? !has(i.name) : i.priority === S.filter));
+    if (!vis.length) { n += g.items.length; continue; }
+    const h = document.createElement('div'); h.className = 'grp'; h.textContent = g.group.toUpperCase(); L.append(h);
+    for (const it of g.items) {
+      n++; if (!vis.includes(it)) continue;
+      const d = document.createElement('div'); const act = it.track ? S.layers[it.track] === it.name : S.sel === it.name;
+      d.className = 'it' + (has(it.name) ? '' : ' todo') + (it.track ? ' lay' : '') + (act ? ' sel act' : '');
+      d.innerHTML = `<span class="n">${it.n ?? n}</span><div><div class="nm">${it.name}${it.track ? (act ? ' ●' : ' ○') : ''}</div><div class="tr">${it.trigger || ''}</div></div>` +
+        `<span class="pr ${it.priority || ''}">${it.priority || ''}</span><span class="dot"></span>`;
+      d.onclick = () => { if (has(it.name)) play(it); else detail(it); };
+      L.append(d);
+    }
+  }
+}
+
+// ---------- controls ----------
+const setPause = p => { S.paused = p; if (sp) sp.state.timeScale = p ? 0 : S.speed; $('#play').textContent = p ? '▶ Play' : '❚❚ Pause'; };
+$('#play').onclick = () => setPause(!S.paused);
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.code === 'KeyP' || (e.code === 'Space' && !window.GAME)) { e.preventDefault(); setPause(!S.paused); }   // Space = game spin when the game UI is loaded
+  if (e.code === 'Escape' && FULL) setFull(false);
+  const UI = SCENE.uiLayer || 'ui'; if (e.code === 'KeyU' && P[LAY].layers[UI]) { P[LAY].layers[UI].on = !P[LAY].layers[UI].on; placeAll(); }
+  if (e.code === 'KeyF' && BGFX) { const all = BGFX.groups.every(g => FXON[g.id] !== false); for (const g of BGFX.groups) FXON[g.id] = !all; renderFxToggles(); fxBlur(); fxTick(0); }
+});
+$('#restart').onclick = () => { const e = entry0(); if (e) e.trackTime = 0; };
+$('#loop').onclick = () => { S.loop = !S.loop; $('#loop').classList.toggle('on', S.loop); const e = entry0(); if (e) e.loop = S.loop; };
+$('#ret').onclick = () => { S.ret = !S.ret; $('#ret').classList.toggle('on', S.ret); };
+$('#speed').oninput = e => { S.speed = +e.target.value; $('#speedv').textContent = S.speed.toFixed(2) + '×'; if (sp && !S.paused) sp.state.timeScale = S.speed; };
+$('#mix').oninput = e => { S.mix = +e.target.value; $('#mixv').textContent = S.mix.toFixed(2) + 's'; if (sp) sp.state.data.defaultMix = S.mix; };
+$('#scrub').addEventListener('pointerdown', () => { S.scrub = true; setPause(true); });
+$('#scrub').addEventListener('pointerup', () => { S.scrub = false; });
+$('#scrub').oninput = e => { const en = entry0(); if (en) { en.trackTime = +e.target.value * en.animation.duration; } };
+const edited = () => { placeAll(); drawSel(); };
+$('#edit').onchange = e => select(e.target.value);
+$('#cS').oninput = e => { cur().scale = +e.target.value; edited(); };
+$('#cSn').onchange = e => { cur().scale = Math.max(0.02, +e.target.value); edited(); };
+$('#cX').onchange = e => { cur().x = +e.target.value; edited(); };
+$('#cY').onchange = e => { cur().y = +e.target.value; edited(); };
+$('#cFlip').onclick = () => { P[LAY].char.flip = !P[LAY].char.flip; edited(); };
+$('#cReset').onclick = () => { if (S.edit === 'char') P[LAY].char = { ...DEF[LAY].char }; else P[LAY].layers[S.edit] = { ...DEF[LAY].layers[S.edit] }; edited(); };
+$('#cCopy').onclick = () => {
+  const L = P[LAY], r = v => Math.round(v), out = { layout: LAY, canvas: FR[LAY],
+    character: { visible: L.char.on !== false, feet: { x: r(L.char.x), y: r(L.char.y) }, scale: +(+L.char.scale).toFixed(4), flipX: !!L.char.flip }, layers: {} };
+  for (const l of LAYERS) { const p = L.layers[l.id]; out.layers[l.id] = l.fit === 'cover' ? { visible: !!p.on, fit: 'cover' } : { visible: !!p.on, anchor: l.anchor || [0.5, 0.5], x: r(p.x), y: r(p.y), scale: +(+p.scale).toFixed(4) }; }
+  navigator.clipboard?.writeText(JSON.stringify(out, null, 1)); flash('placement copied');
+};
+for (const lay of Object.keys(FR)) {
+  const b = document.createElement('button'); b.id = 'ly_' + lay; b.textContent = lay[0].toUpperCase() + lay.slice(1);
+  b.onclick = async () => { LAY = lay; await drawFrame(); fit(); drawSel(); markLay(); }; $('#lay').append(b);
+}
+function markLay() { for (const b of $('#lay').children) b.setAttribute('aria-pressed', b.id === 'ly_' + LAY); }
+$('#tools').insertBefore($('#lay'), $('#expand')); $('#tools').insertBefore(Object.assign(document.createElement('span'), { className: 'tsep' }), $('#expand')); markLay();
+for (const b of document.querySelectorAll('[data-add]')) b.onclick = () => window.GAME?.addBalance(+b.dataset.add);
+$('#ldExp').onclick = () => $('#fExp').click(); $('#fExp').onchange = e => fromFiles(e.target.files);
+$('#fImg').onchange = e => { const f = e.target.files[0]; if (f && upTarget) setLayerImage(upTarget, f); e.target.value = ''; };
+for (const b of document.querySelectorAll('#filter button')) b.onclick = () => { S.filter = b.dataset.f; for (const x of document.querySelectorAll('#filter button')) x.classList.toggle('on', x === b); renderList(); };
+// click = select the topmost thing under the pointer, drag = move it, wheel = resize the selected one
+let drag = null;
+const toWorld = e => { const r = app.canvas.getBoundingClientRect(); return { x: (e.clientX - r.left - world.x) / world.scale.x, y: (e.clientY - r.top - world.y) / world.scale.y }; };
+function hit(pt) {
+  for (const id of [...ORDER].reverse()) {
+    if (id === 'char' ? (P[LAY].char.on === false || SCENE.char?.locked) : (!P[LAY].layers[id]?.on || !movable(LBY[id]))) continue;
+    const b = box(id); if (!b) continue; const p = id === 'char' ? P[LAY].char : P[LAY].layers[id], s = p.scale;
+    const x0 = p.x + b[0] * s, y0 = p.y + b[1] * s;
+    if (pt.x >= x0 && pt.y >= y0 && pt.x <= x0 + b[2] * s && pt.y <= y0 + b[3] * s) return id;
+  }
+  return null;
+}
+app.canvas.addEventListener('pointerdown', e => {
+  const pt = toWorld(e), id = hit(pt); if (!id) return; select(id);
+  const p = cur(); drag = { x: pt.x, y: pt.y, px: p.x, py: p.y }; app.canvas.setPointerCapture(e.pointerId);
+});
+app.canvas.addEventListener('pointermove', e => { if (!drag) return; const pt = toWorld(e), p = cur(); p.x = drag.px + pt.x - drag.x; p.y = drag.py + pt.y - drag.y; edited(); });
+app.canvas.addEventListener('pointerup', () => { drag = null; drawSel(); });
+app.canvas.addEventListener('wheel', e => {
+  e.preventDefault(); const p = cur(); if (p.scale == null || (S.edit !== 'char' && LBY[S.edit].fit === 'cover')) return;
+  p.scale = Math.min(3, Math.max(0.02, p.scale * (e.deltaY < 0 ? 1.04 : 1 / 1.04))); edited();
+}, { passive: false });
+// drop files
+const st = $('#stage');
+st.addEventListener('dragover', e => { e.preventDefault(); $('#drop').style.display = 'flex'; });
+st.addEventListener('dragleave', () => $('#drop').style.display = 'none');
+st.addEventListener('drop', e => { e.preventDefault(); $('#drop').style.display = 'none'; fromFiles(e.dataTransfer.files); });
+// time readout + selection box follows
+app.ticker.add(tk => {
+  drawSel(); if (FXI.length) fxTick(S.paused ? 0 : tk.deltaMS / 1000 * S.speed);
+  const en = entry0(); if (!en || !en.animation) return;
+  const d = en.animation.duration || 1, t = en.loop ? en.trackTime % d : Math.min(en.trackTime, d);
+  $('#time').textContent = `${t.toFixed(2)} / ${d.toFixed(2)}s`; if (!S.scrub) $('#scrub').value = t / d;
+});
+
+// ---------- win controller ----------
+{ const WB = window.WinBanner;
+  if (WB) {
+    const ov = $('#winOv'), sz = $('#winSz'), sync = () => { $('#winOvV').textContent = Math.round(WB.overlay * 100) + '%'; $('#winSzV').textContent = WB.size + 'px'; };
+    ov.value = WB.overlay; sz.value = WB.size; sync();
+    ov.oninput = () => { WB.overlay = +ov.value; sync(); }; sz.oninput = () => { WB.size = +sz.value; sync(); };
+    for (const b of document.querySelectorAll('[data-win]')) b.onclick = () => window.GAME?.winDemo(b.dataset.win);
+    $('#winSkip').onclick = () => WB.skip();
+    $('#winArt').textContent = window.WIN_ASSETS ? 'Art: Asgardian Win Banners' : 'Art: stand-ins (add win_assets.js for the banner art)';
+  } else $('#winSec').style.display = 'none'; }
+fillEdit(); await drawFrame(); fit();
+if (window.SPINE_DATA) use(window.SPINE_DATA, 'baked: data.js'); else { renderList(); $('#src').textContent = 'no data.js · Load export… or drop files'; }
+})();
+</script></body></html>
