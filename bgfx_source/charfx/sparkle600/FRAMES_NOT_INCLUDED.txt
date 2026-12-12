@@ -1,0 +1,1 @@
+Source frames not packed (172 MB). Unzip sparkling_lightning_600_frames.zip here (sparkling_lightning_0001..0600.png) to re-run tools/prep_sparkle.py.

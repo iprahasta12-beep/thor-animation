@@ -1,0 +1,1 @@
+Source frames not packed (~110 MB). Unzip white_blue_energy_600_frames.zip here (white_blue_energy_0001..0600.png) to re-run tools/prep_energy.py.

@@ -1,0 +1,115 @@
+{
+  "name": "Recreated bluish-white energy sparks",
+  "description": "New AI-generated low crawling electrical arcs, bright white nodes, airborne micro-sparks and transparent glow pools; animated with continuous shape changes and energy pulses. Source footage used only for visual guidance.",
+  "frame_count": 600,
+  "fps": 120,
+  "duration_seconds": 5.0,
+  "frame_width": 1024,
+  "frame_height": 576,
+  "alpha": true,
+  "loop": true,
+  "watermark": false,
+  "frame_order": "left to right, then top to bottom, numbered pages in order",
+  "pages": [
+    {
+      "file": "white_blue_energy_sheet_01.png",
+      "first_frame": 1,
+      "last_frame": 64,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_02.png",
+      "first_frame": 65,
+      "last_frame": 128,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_03.png",
+      "first_frame": 129,
+      "last_frame": 192,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_04.png",
+      "first_frame": 193,
+      "last_frame": 256,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_05.png",
+      "first_frame": 257,
+      "last_frame": 320,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_06.png",
+      "first_frame": 321,
+      "last_frame": 384,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_07.png",
+      "first_frame": 385,
+      "last_frame": 448,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_08.png",
+      "first_frame": 449,
+      "last_frame": 512,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_09.png",
+      "first_frame": 513,
+      "last_frame": 576,
+      "valid_frames": 64,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    },
+    {
+      "file": "white_blue_energy_sheet_10.png",
+      "first_frame": 577,
+      "last_frame": 600,
+      "valid_frames": 24,
+      "columns": 8,
+      "rows": 8,
+      "width": 8192,
+      "height": 4608
+    }
+  ]
+}

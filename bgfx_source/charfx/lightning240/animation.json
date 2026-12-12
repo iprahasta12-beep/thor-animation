@@ -1,0 +1,54 @@
+{
+  "description": "Original AI-generated lightning artwork with a new animated pulse and continuous deformation. Inspired by the supplied reference; no pixels from the stock footage used in the output.",
+  "frame_count": 240,
+  "fps": 120,
+  "duration_seconds": 2,
+  "loop": true,
+  "frame_width": 1024,
+  "frame_height": 576,
+  "alpha": true,
+  "watermark": false,
+  "order": "left to right, then top to bottom, numbered pages in order",
+  "pages": [
+    {
+      "file": "original_lightning_sheet_01.png",
+      "first_frame": 1,
+      "last_frame": 64,
+      "valid_frames": 64,
+      "width": 8192,
+      "height": 4608,
+      "columns": 8,
+      "rows": 8
+    },
+    {
+      "file": "original_lightning_sheet_02.png",
+      "first_frame": 65,
+      "last_frame": 128,
+      "valid_frames": 64,
+      "width": 8192,
+      "height": 4608,
+      "columns": 8,
+      "rows": 8
+    },
+    {
+      "file": "original_lightning_sheet_03.png",
+      "first_frame": 129,
+      "last_frame": 192,
+      "valid_frames": 64,
+      "width": 8192,
+      "height": 4608,
+      "columns": 8,
+      "rows": 8
+    },
+    {
+      "file": "original_lightning_sheet_04.png",
+      "first_frame": 193,
+      "last_frame": 240,
+      "valid_frames": 48,
+      "width": 8192,
+      "height": 4608,
+      "columns": 8,
+      "rows": 8
+    }
+  ]
+}
